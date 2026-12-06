@@ -1,13 +1,28 @@
 # MifRix Web Server: Changes Report
 
-This report records every change made to the MifRix web server against the **"MifRix – Current Open Issues"** list. **All 15 issues on that list have been addressed.** The report covers:
+This report summarises the work done on the MifRix project and records how each item on the **"MifRix – Current Open Issues"** list was resolved. **All 15 issues on that list have been addressed.**
 
-- **Part 1: Database section** (issues 1–11): fixes and improvements to Functional Profiles, Functional Data Files and Functional Search.
-- **Part 2: Web Server** (issues 12–15): **the whole web server was rebuilt.** The backend now runs the current MifRix pipeline, the results page was redesigned, and new explanation features were added.
-- **Part 3: Final refinements**: the last round of interface changes made to finish the web server.
-- **Part 4: Dataset changes**: the data rebuilt to support the above.
+## Project overview: what we built
 
-For how the system works internally, see the companion document **MifRix Web Server: How It Works** (`ARCHITECTURE`).
+MifRix is a web platform for gut-microbiome research with two parts: a **Database** for exploring functional profiles of microbial species and genomes, and a **Web Server** that turns a user's microbiome data into disease risk scores with explanations. Across the project we:
+
+- **Built the Web Server from the start.** It is a complete analysis service in which a user uploads a species abundance profile, answers two questions about the data (16S or WGS; industrialised or not), and receives:
+  - **risk scores for 10 diseases plus a General Disease score** for every sample, from the full **MifRix pipeline** (taxonomy normalisation, abundance and functional profiles, AP and FP risk scoring, and the integrated MifRix final score),
+  - a **QR code and a printable report** for every sample, plus a **QR Code Analyzer** to open them again,
+  - **MifRix Insights**: **SHAP explanations** showing which species raise or lower each score, and **PCA signature maps** placing each sample among reference microbiomes,
+  - live progress tracking, the option to keep browsing while an analysis runs, an email when results are ready, and downloads of every result file.
+
+  Behind this sits a new backend: a job system, input validation, a background worker, result and download APIs, and on-demand computation of the explanations.
+- **Improved the Database section.** We fixed scrolling and navigation, added breadcrumbs, sorted genomes by protein count, verified the annotation files, rebuilt Search by Description and Search by ID (case-insensitive, with suggestions and sorting), and clarified labels.
+- **Rebuilt the supporting datasets.** This covers the ID → description mappings, a dedicated description-search database, regenerated functional profile files, and a protein-count index for genomes.
+- **Finished the interface and documentation.** This covers the final refinements to the results page, an interactive tutorial on the Help page, and a technical handbook (*MifRix Web Server: How It Works*) for future developers.
+
+The rest of this report gives the details:
+
+- **Part 1: Database section** (issues 1–11)
+- **Part 2: Web Server, built from the start** (issues 12–15)
+- **Part 3: Final refinements** to the interface
+- **Part 4: Dataset changes**
 
 ---
 
@@ -19,15 +34,11 @@ For how the system works internally, see the companion document **MifRix Web Ser
 
 **Solution:** The separate column scrollbars were removed, so the whole page now scrolls as one.
 
-![](images/issue_image12.png){width="3.2in"}
-
 ### Issue 2: Functional Profiles: switching from genomes to species needed another Search
 
 **Problem:** Moving from the genome level to the species level forced the user to click **Search** again.
 
 **Solution:** Search navigation is fixed. The user can now switch between search levels without clicking Search again.
-
-![](images/issue_image7.png){width="3.2in"}
 
 ### Issue 3: Functional Profiles: KEGG Orthologs colour
 
@@ -35,17 +46,11 @@ For how the system works internally, see the companion document **MifRix Web Ser
 
 **Solution:** The colour was replaced. Each functionality's colour is defined in one place (`FUNC_TYPE_COLORS` in `pages/GetFeatureFiles.jsx`), and the palette is colour-blind safe.
 
-| Before | After |
-|---|---|
-| ![](images/issue_image10.png){width="2.4in"} | ![](images/issue_image8.png){width="2.4in"} |
-
 ### Issue 4: Functional Profiles: the main modules should be easier to reach
 
 **Problem:** The three main modules needed to be positioned higher on the page.
 
 **Solution:** **Breadcrumbs** were added to the Database pages (and the Web Server pages), so users can move between the three modules directly instead of going back to the start page.
-
-![](images/issue_image11.png){width="3.6in"}
 
 ### Issue 5: Functional Data Files: sort genome IDs by number of proteins
 
@@ -56,14 +61,6 @@ For how the system works internally, see the companion document **MifRix Web Ser
 - A CSV and Parquet index was created that stores the number of proteins (rows) in every genome's annotation file.
 - The backend now sorts genome IDs by protein count, highest first. Genomes with the same count are sorted alphabetically.
 
-Example of the new ordering:
-
-![](images/issue_image1.png){width="5.5in"}
-
-Protein (row) count index:
-
-![](images/issue_image6.png){width="6.3in"}
-
 ### Issue 6: Functional Data Files: check the functional data files
 
 **Problem:** The functional data files had to be checked for correctness.
@@ -73,17 +70,11 @@ Protein (row) count index:
 - Both methods return the **same four genome IDs**.
 - The downloaded annotation files were compared, and their contents **match exactly**.
 
-| Species list upload | Manual search |
-|---|---|
-| ![](images/issue_image14.jpg){width="2.6in"} | ![](images/issue_image2.png){width="2.6in"} |
-
 ### Issue 7: Functional Search: unclear "Matching features" label
 
 **Problem:** It wasn't clear what "Matching features" meant in the database selection tool.
 
 **Solution:** The number shown is the **number of species matching the description**. The old frontend labelled it incorrectly. This has been fixed.
-
-![](images/issue_image9.png){width="6.3in"}
 
 ### Issue 8: Functional Search: sort species by highest count
 
@@ -91,17 +82,11 @@ Protein (row) count index:
 
 **Solution:** Buttons were added to choose the sort method. Species are sorted by the functional value of their matching IDs. When a species has several matching IDs, the **maximum** value is used.
 
-![](images/issue_image3.png){width="6.3in"}
-
 ### Issue 9: Functional Search: text size in Search by ID
 
 **Problem:** The text in Search by ID needed a suitable size.
 
 **Solution:** Long words now break with **hyphens**, so text fits its card without overflowing.
-
-| Before | After |
-|---|---|
-| ![](images/issue_image4.png){width="1.8in"} | ![](images/issue_image5.png){width="1.8in"} |
 
 ### Issue 10: Functional Search: case-insensitive Search by ID with suggestions
 
@@ -112,8 +97,6 @@ Protein (row) count index:
 - **ID suggestions appear as you type**, to help find the correct ID.
 - ID searches accept both **uppercase and lowercase** letters.
 
-![](images/issue_image13.png){width="3.2in"}
-
 ### Issue 11: Functional Search: fix Search by ID
 
 **Problem:** Search by ID was incomplete.
@@ -122,13 +105,13 @@ Protein (row) count index:
 
 ---
 
-## Part 2: Web Server, completely rebuilt (issues 12–15)
+## Part 2: Web Server, built from the start (issues 12–15)
 
-**The whole web server has changed.** The page layout and user flow stay familiar (upload → results → QR code), but the backend, the analysis pipeline and the results page were rebuilt around the **current MifRix version**.
+**The Web Server was built from the start.** The backend, the analysis pipeline, the results page and the explanation features are all new, and they are built around the **current MifRix version**.
 
 ### Issue 12: Align the backend with the current version
 
-**Solution:** The backend was restructured from one large pipeline file into separate, maintainable parts:
+**Solution:** The backend was built as separate, maintainable parts:
 
 | Part | What it does |
 |---|---|
