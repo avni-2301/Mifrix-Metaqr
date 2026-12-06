@@ -36,10 +36,14 @@ function DivergingRow({ row, max }) {
 
 function ShapDivergingChart({ up, down, max }) {
   const [showAll, setShowAll] = useState(false);
-  const visibleUp = showAll ? up : up.slice(0, TOP_FEATURES);
-  const visibleDown = showAll ? down : down.slice(0, TOP_FEATURES);
-  const total = up.length + down.length;
-  const hidden = up.length > TOP_FEATURES || down.length > TOP_FEATURES;
+  const [direction, setDirection] = useState("both");
+  const shownUp = direction === "negative" ? [] : up;
+  const shownDown = direction === "positive" ? [] : down;
+  const visibleUp = showAll ? shownUp : shownUp.slice(0, TOP_FEATURES);
+  const visibleDown = showAll ? shownDown : shownDown.slice(0, TOP_FEATURES);
+  const total = shownUp.length + shownDown.length;
+  const hidden = shownUp.length > TOP_FEATURES || shownDown.length > TOP_FEATURES;
+  const toggle = (value) => `px-3 py-1.5 rounded-full border text-sm font-semibold transition ${direction === value ? "bg-[#004542] border-[#004542] text-white shadow-sm" : "bg-white border-teal-200 text-teal-900 hover:border-[#0CB8A8]"}`;
   return (
     <section className="min-w-0 rounded-xl border border-teal-100 bg-white overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#004542] text-white">
@@ -47,10 +51,12 @@ function ShapDivergingChart({ up, down, max }) {
         <span className="text-xs text-teal-100">Showing {visibleUp.length + visibleDown.length} of {total}</span>
       </div>
       <div className="p-4 sm:p-5">
-      <div className="grid grid-cols-2 text-sm font-semibold text-teal-900 mb-3 pb-2 border-b border-teal-100">
-        <span className="pr-3 text-left">← Negative SHAP contributions</span>
-        <span className="pl-3 text-right">Positive SHAP contributions →</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-teal-100" role="group" aria-label="Filter SHAP contributions">
+        <button type="button" aria-pressed={direction === "negative"} onClick={() => setDirection("negative")} className={toggle("negative")}>← Negative SHAP contributions ({down.length})</button>
+        <button type="button" aria-pressed={direction === "both"} onClick={() => setDirection("both")} className={toggle("both")}>Both</button>
+        <button type="button" aria-pressed={direction === "positive"} onClick={() => setDirection("positive")} className={toggle("positive")}>Positive SHAP contributions ({up.length}) →</button>
       </div>
+      {total === 0 && <p className="text-sm text-gray-500 py-4 text-center">No {direction} contributions in the returned features.</p>}
       <div className="relative">
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-teal-700/40" aria-hidden="true" />
         <div className="relative space-y-1">
