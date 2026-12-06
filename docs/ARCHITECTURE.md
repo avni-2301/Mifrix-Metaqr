@@ -21,8 +21,6 @@ This is the technical handbook for anyone who will work on the MifRix website. I
 10. [The database section and its data (`DATA_SG`)](#10-the-database-section-and-its-data-data_sg)
 11. [The research pipelines (`knowledge_transfer`)](#11-the-research-pipelines-knowledge_transfer)
 12. [How to make common changes](#12-how-to-make-common-changes)
-13. [Known issues and risks](#13-known-issues-and-risks)
-14. [Glossary](#14-glossary)
 
 ---
 
@@ -50,23 +48,24 @@ The 11 score categories are: Colorectal cancer (CRC), IBD / gut inflammation, IB
 ## 2. The big picture
 
 ```
- Browser (React app, port 3000)
-   │  HTTP/JSON (axios)
-   ▼
- FastAPI backend (uvicorn, port 8001), conda env "rapids-24.06"
-   ├── routers/database.py ──────────► DATA_SG/parquet_Data, annotation_files, description_search
-   ├── routers/ml_pipeline.py ─┐
-   ├── routers/results.py      │
-   ├── routers/downloads.py    ├──► backend/storage/jobs/<job_id>/   (one folder per analysis)
-   └── routers/mifrix_insights ┘
-              │ background task / worker thread
-              ▼
-       subprocesses run in a separate env ("mifrix-env", via MIFRIX_PYTHON)
-       and with system R (Rscript)
-              │
-              ▼
-       MifRix package (backend/integrations/mifrix) + its unpacked resources
-       (models, SHAP explainers, taxonomy DB, PCA reference spaces)
+Browser: React app (port 3000)
+   |  HTTP / JSON (axios)
+   v
+FastAPI backend: uvicorn, port 8001, conda env "rapids-24.06"
+   |-- routers/database.py ......... reads DATA_SG (parquet, annotations,
+   |                                 description search)
+   |-- routers/ml_pipeline.py  -+
+   |-- routers/results.py       |-- job folders:
+   |-- routers/downloads.py     |   backend/storage/jobs/<job_id>/
+   |-- routers/mifrix_insights -+
+   |
+   |  background task / worker thread
+   v
+Subprocesses: "mifrix-env" Python (MIFRIX_PYTHON) + system R (Rscript)
+   |
+   v
+MifRix package: backend/integrations/mifrix + unpacked resources
+(models, SHAP explainers, taxonomy DB, PCA reference spaces)
 ```
 
 The main design points:
@@ -155,14 +154,14 @@ The backend reads a `.env` file in `metaQR/backend/` (through `python-dotenv`) p
 | `MIFRIX_RESOURCE_DIR` | mifrix_service, insights | Unpacked MifRix resources. Default `backend/integrations/mifrix/resources`. |
 | `MIFRIX_FINAL_SCORE_SCRIPT` | mifrix_service | Default `backend/integrations/mifrix/run_final_score.R`. |
 | `MIFRIX_JOBS_DIR` | job_service | Where job folders go. Default `backend/storage/jobs`. |
-| `MIFRIX_PCA_R_LIBS` | insights runner | R library containing ggplot2 3.5.2 for PCA. Default `/tmp/mifrix-legacy-R` (see [Known issues](#13-known-issues-and-risks)). |
+| `MIFRIX_PCA_R_LIBS` | insights runner | R library containing ggplot2 3.5.2 for PCA. Default `/tmp/mifrix-legacy-R`. |
 | `MIFRIX_INSIGHTS_PREFETCH` | analysis worker | `1` = pre-compute SHAP/PCA for every disease after a job finishes. Default `0` (on demand only). |
 | `BACKEND_PUBLIC_URL` | analysis worker | URL written into QR codes and reports. Default `http://192.168.3.133:8001`. |
 | `FRONTEND_PUBLIC_URL` | email_service | Link in the "analysis complete" email. Default `http://localhost:3000`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | email_service | Job-completion emails. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_TO` | database router (`/sendContactForm`) | Contact-form emails. **Note the different names** from the row above. |
 
-Frontend: `REACT_APP_API_BASE` (default `http://192.168.3.133:8001`) is only used by the analysis pages. The Database pages hard-code `http://192.168.3.133:8001` (see [Known issues](#13-known-issues-and-risks)).
+Frontend: `REACT_APP_API_BASE` (default `http://192.168.3.133:8001`) is only used by the analysis pages. The Database pages hard-code `http://192.168.3.133:8001`.
 
 ---
 
@@ -337,7 +336,7 @@ backend/storage/jobs/<32-hex job_id>/
 
 - `job.json` is written **atomically** (to a temporary file, then renamed), so reads never see a half-written file.
 - Allowed status changes: `queued → validating → running → completed | failed`. A finished job can't be changed.
-- **Nothing deletes old jobs**, so the `storage/jobs` folder keeps growing (see [Known issues](#13-known-issues-and-risks)).
+- **Nothing deletes old jobs**, so the `storage/jobs` folder keeps growing.
 
 ---
 
@@ -478,35 +477,3 @@ This is the **original research code that MifRix was built from**. It was handed
 | Turn on pre-computing all diseases | `MIFRIX_INSIGHTS_PREFETCH=1`. |
 | Update the FAQ, Help or team page | `src/data/faqData.json`, `pages/Help.jsx`, `public/tutorial.html`, `src/data/teamMembers.json` (photos in `public/profile/`). |
 | Rebuild description search data | Section 10.1 scripts. The backend reads the Parquet files on each request, so no restart is needed. |
-
----
-
-## 13. Known issues and risks
-
-1. **Google credentials were committed to git (security).** `backend/utils/credentials.json`, `backend/utils/token.json` and `backend/routers/token.json` hold a Google OAuth client secret and refresh tokens with Google Drive access (`drive.file` scope). They were committed on 2026-07-30 and pushed to the GitHub repo. **Revoke the token and rotate the client secret** in the Google Cloud console, delete the files from the repo, add them to `.gitignore`, and treat the old values as public. No live code path uses them (`test/drive_test.py` and `utils/auth_script.py` are one-off scripts).
-2. **There is a lot of uncommitted work.** The new MifRix integration (`integrations/`, `services/`, `workers/`, the new routers and the new frontend components) is **not committed** (see `git status`). One disk failure would lose it. Commit it, but leave out `storage/`, `maybe_not_needed/`, `.env` and large resources.
-3. **The backend address is hard-coded** (`http://192.168.3.133:8001`) in about 30 places in the Database pages. Moving the server means editing all of them. Use `REACT_APP_API_BASE` everywhere instead.
-4. **The PCA R library defaults to `/tmp/mifrix-legacy-R`.** `/tmp` can be cleared on reboot, which breaks PCA with "Legacy PCA R library not found". Set `MIFRIX_PCA_R_LIBS` to a permanent folder.
-5. **Jobs are never cleaned up.** `backend/storage/jobs` (2.1 GB) grows forever. Add a retention policy, for example deleting jobs older than N days.
-6. **Cancel only works in the browser.** The server keeps running the job after the user clicks Cancel, because there is no cancel endpoint.
-7. **The insights queue lives in memory.** It is lost on restart (results already on disk are kept). It also assumes a **single uvicorn worker**: with several workers, each runs its own queue.
-8. **Two different sets of SMTP variable names** are used (see section 5). The job email and the contact form need separate settings.
-9. **The QR Analyzer shows a placeholder link** (`https://example.com/qr-result`) when it can't read a QR code (demo code left in `QrAnalyzer.jsx`).
-10. **Some committed folders aren't used:** `ml_pipeline/` and `ml_pipeline_v2/` (deleted in the working tree), `routers/copy_mlpipeline.py`, `frontend/` (v1), `metaQR/fuzzy_search/` (6 GB), and `backend/backend.log`, which was committed by mistake.
-11. **The old README is out of date.** It still describes `ml_pipeline_v2`, port 8000 and the old Parquet file names. Treat this document as the current one.
-
----
-
-## 14. Glossary
-
-| Term | Meaning |
-|---|---|
-| **AP** | Abundance Profile: how much of each species is in a sample (the user's upload). |
-| **FP** | Functional Profile: the functions (COG, KEGG, …) implied by the species present, generated from the AP. |
-| **Risk score** | The model's probability of the disease for a sample (0–1). Scores above 0.5 are flagged in the UI. |
-| **MifRix final score** | Combination of the AP and FP scores: mean × (1 − Gini). |
-| **SHAP** | A method that splits a model prediction into per-feature contributions. Positive values raise the score and negative values lower it. "Global" SHAP ranks features across all samples. |
-| **PCA projection / signature** | A sample's SHAP profile placed into the disease's reference PCA space. The nearest reference group is its **signature** (called "cluster" in the code and in CSVs). |
-| **16S / WGS** | The two sequencing types (16S rRNA amplicon vs whole-genome shotgun). Sent to the model as `Is16s`. |
-| **Industrialized** | The population type. Sent to the model as `IsIndustrialized`. |
-| **Job** | One upload and its analysis, identified by a 32-character hex `job_id`. |
