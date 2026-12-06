@@ -41,14 +41,15 @@ function ShapDivergingChart({ up, down, max }) {
   const total = up.length + down.length;
   const hidden = up.length > TOP_FEATURES || down.length > TOP_FEATURES;
   return (
-    <section className="min-w-0 rounded-xl border border-teal-100 bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
-        <h3 className="font-semibold text-gray-900">SHAP contributions</h3>
-        <span className="text-xs text-gray-500">Showing {visibleUp.length + visibleDown.length} of {total}</span>
+    <section className="min-w-0 rounded-xl border border-teal-100 bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#004542] text-white">
+        <h3 className="font-semibold">Top Explainable Features</h3>
+        <span className="text-xs text-teal-100">Showing {visibleUp.length + visibleDown.length} of {total}</span>
       </div>
-      <div className="grid grid-cols-2 text-xs font-medium text-gray-600 mb-2">
-        <span className="pr-3 text-left">← Negative · decreases model output</span>
-        <span className="pl-3 text-right">Positive · increases model output →</span>
+      <div className="p-4 sm:p-5">
+      <div className="grid grid-cols-2 text-sm font-semibold text-teal-900 mb-3 pb-2 border-b border-teal-100">
+        <span className="pr-3 text-left">← Negative SHAP contributions</span>
+        <span className="pl-3 text-right">Positive SHAP contributions →</span>
       </div>
       <div className="relative">
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-teal-700/40" aria-hidden="true" />
@@ -59,6 +60,7 @@ function ShapDivergingChart({ up, down, max }) {
       </div>
       <div className="text-center text-xs text-gray-500 mt-1">0</div>
       {hidden && <button type="button" onClick={() => setShowAll(v => !v)} className="mt-3 text-sm font-medium text-[#007d73] hover:underline">{showAll ? "Show top 15 per side only" : `Show all ${total} features`}</button>}
+      </div>
     </section>
   );
 }
