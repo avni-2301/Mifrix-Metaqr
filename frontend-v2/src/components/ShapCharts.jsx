@@ -34,6 +34,22 @@ function DivergingRow({ row, max }) {
   );
 }
 
+function LeftAnchoredRow({ row, rank, max }) {
+  return (
+    <div className="relative min-h-9 rounded-lg border border-teal-100 bg-teal-50 overflow-hidden" title={`${clean(row.name)} — ${signed(row.value)}`}>
+      <div className="absolute inset-y-0 left-0 rounded-r-lg" style={{
+        width: `${Math.abs(row.value) / max * 100}%`,
+        background: "linear-gradient(90deg, #5EEAD4 0%, #14B8A6 100%)",
+      }} />
+      <div className="relative min-h-9 flex items-center gap-3 px-3 py-2 text-sm text-gray-900">
+        <span className="w-5 shrink-0 text-xs font-semibold text-teal-900/70">{rank}</span>
+        <span className="flex-1 min-w-0 break-words font-medium">{clean(row.name)}</span>
+        <span className="shrink-0 font-semibold tabular-nums">{signed(row.value)}</span>
+      </div>
+    </div>
+  );
+}
+
 function ShapDivergingChart({ up, down, max }) {
   const [showAll, setShowAll] = useState(false);
   const [direction, setDirection] = useState("both");
@@ -57,14 +73,20 @@ function ShapDivergingChart({ up, down, max }) {
         <button type="button" aria-pressed={direction === "positive"} onClick={() => setDirection("positive")} className={toggle("positive")}>Positive SHAP contributions ({up.length}) →</button>
       </div>
       {total === 0 && <p className="text-sm text-gray-500 py-4 text-center">No {direction} contributions in the returned features.</p>}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-teal-700/40" aria-hidden="true" />
-        <div className="relative space-y-1">
-          {visibleUp.map(row => <DivergingRow key={row.name} row={row} max={max} />)}
-          {visibleDown.map(row => <DivergingRow key={row.name} row={row} max={max} />)}
+      {direction === "both" ? <>
+        <div className="relative">
+          <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-teal-700/40" aria-hidden="true" />
+          <div className="relative space-y-1">
+            {visibleUp.map(row => <DivergingRow key={row.name} row={row} max={max} />)}
+            {[...visibleDown].reverse().map(row => <DivergingRow key={row.name} row={row} max={max} />)}
+          </div>
         </div>
-      </div>
-      <div className="text-center text-xs text-gray-500 mt-1">0</div>
+        <div className="text-center text-xs text-gray-500 mt-1">0</div>
+      </> : (
+        <div className="space-y-1.5">
+          {(direction === "positive" ? visibleUp : visibleDown).map((row, index) => <LeftAnchoredRow key={row.name} row={row} rank={index + 1} max={max} />)}
+        </div>
+      )}
       {hidden && <button type="button" onClick={() => setShowAll(v => !v)} className="mt-3 text-sm font-medium text-[#007d73] hover:underline">{showAll ? "Show top 15 per side only" : `Show all ${total} features`}</button>}
       </div>
     </section>
@@ -74,7 +96,7 @@ function ShapDivergingChart({ up, down, max }) {
 export const SampleShapChart = ({ features = [], sampleIds, sample, onSampleChange, diseaseLabel, loading, error }) => {
   const all = features.filter(item => item.shap_value != null && Number.isFinite(Number(item.shap_value))).map(item => ({ name: item.feature, value: Number(item.shap_value) }));
   const up = all.filter(row => row.value > 0).sort((a, b) => b.value - a.value);
-  const down = all.filter(row => row.value < 0).sort((a, b) => b.value - a.value);
+  const down = all.filter(row => row.value < 0).sort((a, b) => a.value - b.value);
   const max = Math.max(...all.map(row => Math.abs(row.value)), 1e-12);
   return (
     <div>
