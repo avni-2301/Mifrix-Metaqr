@@ -11,6 +11,29 @@ const clusterLabel = (point) =>
   point.Cluster == null || point.Cluster === "" || Number(point.Cluster) === 0
     ? "Unassigned" : `Signature ${point.Cluster}`;
 
+const safeFilePart = (value) =>
+  String(value ?? "").trim().replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") || "sample";
+
+// Fetch the file and save it under our own name. The API runs on another
+// origin, so the browser ignores the <a download> name and would use the
+// server's filename instead.
+const saveAs = async (event, url, filename) => {
+  event.preventDefault();
+  try {
+    const response = await axios.get(url, { responseType: "blob" });
+    const objectUrl = URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  } catch {
+    window.location.href = url; // fall back to the server's filename
+  }
+};
+
 const errorText = (error, fallback) => {
   const detail = error?.response?.data?.detail;
   return (typeof detail === "string" ? detail : "") || fallback;
@@ -198,7 +221,9 @@ const PcaPanel = ({ disease, label, state, flagged, highlightSample, jobId, apiB
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h4 className="font-semibold text-gray-900">Unseen microbiome: {point.Sample}</h4>
                 {point.plot_available && (
-                  <a href={download(`projection_pdf_${point.plot_index}`)} download className="inline-flex items-center gap-1 text-xs text-[#007d73] hover:underline">
+                  <a href={download(`projection_pdf_${point.plot_index}`)} download
+                     onClick={(event) => saveAs(event, download(`projection_pdf_${point.plot_index}`), `${safeFilePart(disease)}_PCA_${safeFilePart(point.Sample)}.pdf`)}
+                     className="inline-flex items-center gap-1 text-xs text-[#007d73] hover:underline">
                     <Download size={13} /> Sample PDF
                   </a>
                 )}
