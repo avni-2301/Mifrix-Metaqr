@@ -1,0 +1,85 @@
+import React, { useState } from "react";
+
+const TOP_FEATURES = 15;
+const clean = (name) => String(name ?? "").replace(/_/g, " ");
+const fmt = (value) => Number(value).toFixed(4);
+const signed = (value) => `${value > 0 ? "+" : ""}${fmt(value)}`;
+
+function DivergingRow({ row, max }) {
+  const positive = row.value > 0;
+  const bar = (
+    <div className="relative h-7 rounded-md bg-teal-50/60">
+      <div className={`absolute inset-y-0 ${positive ? "left-0 rounded-r-md" : "right-0 rounded-l-md"}`} style={{
+        width: `${Math.abs(row.value) / max * 100}%`,
+        background: positive ? "linear-gradient(90deg, #5EEAD4 0%, #14B8A6 100%)" : "linear-gradient(270deg, #5EEAD4 0%, #14B8A6 100%)",
+      }} />
+    </div>
+  );
+  const label = (
+    <div className={`flex items-center gap-2 px-3 text-sm text-gray-900 ${positive ? "justify-end text-right" : "justify-start text-left"}`}>
+      {positive ? <>
+        <span className="min-w-0 break-words font-medium">{clean(row.name)}</span>
+        <span className="shrink-0 font-semibold tabular-nums text-teal-900">{signed(row.value)}</span>
+      </> : <>
+        <span className="shrink-0 font-semibold tabular-nums text-teal-900">{signed(row.value)}</span>
+        <span className="min-w-0 break-words font-medium">{clean(row.name)}</span>
+      </>}
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-2 items-center min-h-9 py-0.5" title={`${clean(row.name)} — ${signed(row.value)}`}>
+      <div className="pr-px">{positive ? label : bar}</div>
+      <div className="pl-px">{positive ? bar : label}</div>
+    </div>
+  );
+}
+
+function ShapDivergingChart({ up, down, max }) {
+  const [showAll, setShowAll] = useState(false);
+  const visibleUp = showAll ? up : up.slice(0, TOP_FEATURES);
+  const visibleDown = showAll ? down : down.slice(0, TOP_FEATURES);
+  const total = up.length + down.length;
+  const hidden = up.length > TOP_FEATURES || down.length > TOP_FEATURES;
+  return (
+    <section className="min-w-0 rounded-xl border border-teal-100 bg-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
+        <h3 className="font-semibold text-gray-900">SHAP contributions</h3>
+        <span className="text-xs text-gray-500">Showing {visibleUp.length + visibleDown.length} of {total}</span>
+      </div>
+      <div className="grid grid-cols-2 text-xs font-medium text-gray-600 mb-2">
+        <span className="pr-3 text-left">← Negative · decreases model output</span>
+        <span className="pl-3 text-right">Positive · increases model output →</span>
+      </div>
+      <div className="relative">
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-teal-700/40" aria-hidden="true" />
+        <div className="relative space-y-1">
+          {visibleUp.map(row => <DivergingRow key={row.name} row={row} max={max} />)}
+          {visibleDown.map(row => <DivergingRow key={row.name} row={row} max={max} />)}
+        </div>
+      </div>
+      <div className="text-center text-xs text-gray-500 mt-1">0</div>
+      {hidden && <button type="button" onClick={() => setShowAll(v => !v)} className="mt-3 text-sm font-medium text-[#007d73] hover:underline">{showAll ? "Show top 15 per side only" : `Show all ${total} features`}</button>}
+    </section>
+  );
+}
+
+export const SampleShapChart = ({ features = [], sampleIds, sample, onSampleChange, diseaseLabel, loading, error }) => {
+  const all = features.filter(item => item.shap_value != null && Number.isFinite(Number(item.shap_value))).map(item => ({ name: item.feature, value: Number(item.shap_value) }));
+  const up = all.filter(row => row.value > 0).sort((a, b) => b.value - a.value);
+  const down = all.filter(row => row.value < 0).sort((a, b) => b.value - a.value);
+  const max = Math.max(...all.map(row => Math.abs(row.value)), 1e-12);
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-5">
+        {sampleIds.map(id => <button key={id} type="button" aria-pressed={id === sample} onClick={() => onSampleChange(id)} className={`px-3 py-1.5 rounded-full border text-sm transition ${id === sample ? "bg-[#004542] border-[#004542] text-white shadow-sm" : "bg-white border-gray-200 text-gray-700 hover:border-[#0CB8A8]"}`}>{id}</button>)}
+      </div>
+      {loading ? <p className="text-sm text-gray-600">Loading sample SHAP explanations…</p> : error ? <p className="text-sm text-red-700">{error}</p> : !all.length ? <p className="text-sm text-gray-600">Sample SHAP explanations are not available for {sample || "this sample"}.</p> : (
+        <>
+          <h3 className="font-semibold text-gray-900">SHAP contributions for {sample} · {diseaseLabel}</h3>
+          <p className="text-sm text-gray-600 mb-5">Bars extend right of the centre line for positive contributions and left for negative contributions. Bar lengths use the same absolute SHAP scale. Showing the strongest returned features; zero contributions are omitted.</p>
+          <ShapDivergingChart up={up} down={down} max={max} />
+        </>
+      )}
+    </div>
+  );
+};
