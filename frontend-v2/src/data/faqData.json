@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "question": "What is MifRix?",
+    "answer": "MifRix is a gut-microbiome platform with two parts. The Database lets you look up which functions species and genomes carry and download the files. The Web Server takes your own species abundance table and returns a risk score for each sample (one generic disease score and ten disease-specific scores), plus explanations and a QR code per sample."
+  },
+  {
+    "id": 2,
+    "question": "Do I need an account?",
+    "answer": "No. There is no sign-up or login. You upload a file, run the analysis and read the results straight away. Because there are no accounts, the site cannot show you a list of your earlier runs, so keep your QR codes, links and downloads."
+  },
+  {
+    "id": 3,
+    "question": "Which file can I upload, and how should it look?",
+    "answer": "A CSV file of up to 10 MB. Use one row per sample and one column per species, with the sample IDs in the first column. A table with species as rows (first header Species, Taxon, Taxa, OTU or Feature) is turned around automatically. Sample IDs and species names must be unique and without leading or trailing spaces, values must be numbers (no blanks, none negative), and every sample needs a total abundance above zero. Two example files are in the Web Server guide above."
+  },
+  {
+    "id": 4,
+    "question": "What do the Sequencing type and Cohort type options mean?",
+    "answer": "Sequencing type is how your data was produced: 16S rRNA amplicon sequencing (16S) or whole-genome shotgun sequencing (WGS). Cohort type is the population your samples come from: Industrialized or Non-Industrialized. MifRix uses both as inputs, so choose the ones that match your data."
+  },
+  {
+    "id": 5,
+    "question": "How long does an analysis take?",
+    "answer": "It depends on the size of your dataset. A progress window shows the current stage. You can minimise it to a small widget and keep browsing the site, or choose “Yes, email me” on the upload page to be notified when the analysis finishes. When it finishes, the results page opens."
+  },
+  {
+    "id": 6,
+    "question": "What do the scores mean? Is this a diagnosis?",
+    "answer": "Each score is a risk score for one condition; a higher score means a higher predicted risk. The scores come from a research model and are not a diagnosis. The sample report itself says it only presents the final scores and adds no independent interpretation. Use the study documentation when interpreting results, and speak to a clinician about any health concern."
+  },
+  {
+    "id": 7,
+    "question": "What are the SHAP and PCA sections?",
+    "answer": "They explain a score. Global SHAP ranks the species that influence a disease model the most. Sample SHAP shows, for one of your samples, which species push its risk up (red) and which push it down (teal). The PCA map places your samples among reference microbiomes, coloured by the closest signature. These are calculated the first time you open a disease and then reused, so the first open can take a moment."
+  },
+  {
+    "id": 8,
+    "question": "Who can see my results and QR codes?",
+    "answer": "Anyone who has the link can open the report. A sample's QR code contains the link to that sample's report, and there is no password. Share a QR code only with people you want to see that sample's scores. If you cancel an analysis while it runs, the uploaded file is discarded."
+  },
+  {
+    "id": 9,
+    "question": "How do I open a report from a QR code?",
+    "answer": "Scan it with your phone, or open the QR Code Analyzer from the Web Server page and upload a picture of the code (JPG, PNG, GIF, BMP or WEBP). Press “View Analysis Results” to open the sample report in a new tab."
+  },
+  {
+    "id": 10,
+    "question": "What can I download?",
+    "answer": "From the Web Server: everything for a job as one ZIP (Download All Results), a QR code picture for each sample, SHAP values as CSV, and each PCA map as CSV or PDF. From the Database: species and genome feature profiles as CSV, annotation files as a ZIP of TSV files, and functional search results."
+  },
+  {
+    "id": 11,
+    "question": "Do I need to log in to search the Database?",
+    "answer": "No. The Database is open to read and download, and nothing you do there changes the data. Start with Feature Profiles if you have a species in mind, or Functional Search if you know what a function does but not its ID."
+  },
+  {
+    "id": 12,
+    "question": "Something went wrong. Where do I look first?",
+    "answer": "Open the Troubleshooting table on this page: it lists the messages you may see and what to do about each. If your problem is not there, use the contact form at the bottom of this page and tell us what you did and what you saw."
+  }
+]
