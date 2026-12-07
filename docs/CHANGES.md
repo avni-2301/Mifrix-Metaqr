@@ -1,131 +1,35 @@
-# MifRix Web Server: Changes Report
+# MifRix: Work Report
 
-This report summarises the work done on the MifRix project and records how each item on the **"MifRix – Current Open Issues"** list was resolved. **All 15 issues on that list have been addressed.**
+This report describes the work done on the MifRix project. It is organised into three sections: the **Web Server**, the **Database** and the **Data**.
 
-## Project overview: what we built
+## Project overview
 
-MifRix is a web platform for gut-microbiome research with two parts: a **Database** for exploring functional profiles of microbial species and genomes, and a **Web Server** that turns a user's microbiome data into disease risk scores with explanations. Across the project we:
+MifRix is a web platform for gut-microbiome research with two parts:
 
-- **Built the Web Server from the start.** It is a complete analysis service in which a user uploads a species abundance profile, answers two questions about the data (16S or WGS; industrialised or not), and receives:
-  - **risk scores for 10 diseases plus a General Disease score** for every sample, from the full **MifRix pipeline** (taxonomy normalisation, abundance and functional profiles, AP and FP risk scoring, and the integrated MifRix final score),
-  - a **QR code and a printable report** for every sample, plus a **QR Code Analyzer** to open them again,
-  - **MifRix Insights**: **SHAP explanations** showing which species raise or lower each score, and **PCA signature maps** placing each sample among reference microbiomes,
-  - live progress tracking, the option to keep browsing while an analysis runs, an email when results are ready, and downloads of every result file.
+- **Web Server**: turns a user's microbiome data into disease risk scores, with explanations. **The Web Server was built from the start**: the backend, the analysis pipeline, the results page and the explanation features are all new.
+- **Database**: lets researchers explore and download functional profiles of microbial species and genomes. Its pages were improved and its search tools rebuilt.
 
-  Behind this sits a new backend: a job system, input validation, a background worker, result and download APIs, and on-demand computation of the explanations.
-- **Improved the Database section.** We fixed scrolling and navigation, added breadcrumbs, sorted genomes by protein count, verified the annotation files, rebuilt Search by Description and Search by ID (case-insensitive, with suggestions and sorting), and clarified labels.
-- **Rebuilt the supporting datasets.** This covers the ID → description mappings, a dedicated description-search database, regenerated functional profile files, and a protein-count index for genomes.
-- **Finished the interface and documentation.** This covers the final refinements to the results page, an interactive tutorial on the Help page, and a technical handbook (*MifRix Web Server: How It Works*) for future developers.
-
-The rest of this report gives the details:
-
-- **Part 1: Database section** (issues 1–11)
-- **Part 2: Web Server, built from the start** (issues 12–15)
-- **Part 3: Final refinements** to the interface
-- **Part 4: Dataset changes**
+Both parts run on supporting **data** (`DATA_SG`), which was rebuilt and extended for the new features.
 
 ---
 
-## Part 1: Database section
+## 1. Web Server
 
-### Issue 1: Functional Profiles: the functional box and the page scrolled separately
+The Web Server is a complete analysis service. A user uploads a species abundance profile, answers two questions about the data, and receives disease risk scores for every sample, with QR codes, printable reports and explanations.
 
-**Problem:** For some users, the functional selection box and the main page scrolled at the same time.
+### 1.1 What the user gets
 
-**Solution:** The separate column scrollbars were removed, so the whole page now scrolls as one.
+- **Risk scores for 10 diseases plus a General Disease score** for every sample: colorectal cancer (CRC), IBD / gut inflammation, IBS, cardiovascular disease (CVD), type 2 diabetes (T2D), Parkinson's disease, multiple sclerosis (MS), schizophrenia, Alzheimer's disease and major depressive disorder (MDD).
+- A **QR code and a printable report** for every sample.
+- **MifRix Insights**: SHAP explanations and PCA signature maps for each disease.
+- **Downloads** of every result file.
+- An optional **email** with the results link when the analysis finishes.
 
-### Issue 2: Functional Profiles: switching from genomes to species needed another Search
+### 1.2 How an analysis runs
 
-**Problem:** Moving from the genome level to the species level forced the user to click **Search** again.
-
-**Solution:** Search navigation is fixed. The user can now switch between search levels without clicking Search again.
-
-### Issue 3: Functional Profiles: KEGG Orthologs colour
-
-**Problem:** The colour used for KEGG Orthologs had to be replaced.
-
-**Solution:** The colour was replaced. Each functionality's colour is defined in one place (`FUNC_TYPE_COLORS` in `pages/GetFeatureFiles.jsx`), and the palette is colour-blind safe.
-
-### Issue 4: Functional Profiles: the main modules should be easier to reach
-
-**Problem:** The three main modules needed to be positioned higher on the page.
-
-**Solution:** **Breadcrumbs** were added to the Database pages (and the Web Server pages), so users can move between the three modules directly instead of going back to the start page.
-
-### Issue 5: Functional Data Files: sort genome IDs by number of proteins
-
-**Problem:** Genome IDs had to be sorted from the highest to the lowest number of proteins.
-
-**Solution:**
-
-- A CSV and Parquet index was created that stores the number of proteins (rows) in every genome's annotation file.
-- The backend now sorts genome IDs by protein count, highest first. Genomes with the same count are sorted alphabetically.
-
-### Issue 6: Functional Data Files: check the functional data files
-
-**Problem:** The functional data files had to be checked for correctness.
-
-**Solution:** The species-list upload was tested against a manual search:
-
-- Both methods return the **same four genome IDs**.
-- The downloaded annotation files were compared, and their contents **match exactly**.
-
-### Issue 7: Functional Search: unclear "Matching features" label
-
-**Problem:** It wasn't clear what "Matching features" meant in the database selection tool.
-
-**Solution:** The number shown is the **number of species matching the description**. The old frontend labelled it incorrectly. This has been fixed.
-
-### Issue 8: Functional Search: sort species by highest count
-
-**Problem:** In Search by Description, species had to be listed with the highest counts first (when there are multiple values), and alphabetically when counts are equal.
-
-**Solution:** Buttons were added to choose the sort method. Species are sorted by the functional value of their matching IDs. When a species has several matching IDs, the **maximum** value is used.
-
-### Issue 9: Functional Search: text size in Search by ID
-
-**Problem:** The text in Search by ID needed a suitable size.
-
-**Solution:** Long words now break with **hyphens**, so text fits its card without overflowing.
-
-### Issue 10: Functional Search: case-insensitive Search by ID with suggestions
-
-**Problem:** Search by ID had to ignore upper and lower case and offer drop-down options for each module.
-
-**Solution:**
-
-- **ID suggestions appear as you type**, to help find the correct ID.
-- ID searches accept both **uppercase and lowercase** letters.
-
-### Issue 11: Functional Search: fix Search by ID
-
-**Problem:** Search by ID was incomplete.
-
-**Solution:** The ID → description mapping was rebuilt (see Part 4). Most IDs have more than one description, so the **description with the highest count** is chosen, and its results are retrieved through Search by Description. The earlier version worked the same way but was incomplete. This approach is to be confirmed in the team meeting.
-
----
-
-## Part 2: Web Server, built from the start (issues 12–15)
-
-**The Web Server was built from the start.** The backend, the analysis pipeline, the results page and the explanation features are all new, and they are built around the **current MifRix version**.
-
-### Issue 12: Align the backend with the current version
-
-**Solution:** The backend was built as separate, maintainable parts:
-
-| Part | What it does |
-|---|---|
-| **Job system** | Every analysis is a *job* with its own folder (input, intermediate, results, logs) and a status file. The website can show live progress (queued → validating → running → completed) and results can be reopened later from a link. |
-| **Input validation** | Checks the uploaded file before running: sample IDs are unique and present, values are numeric and non-negative, and no sample is empty. Files with samples in columns are turned around automatically. |
-| **Background worker** | Runs the analysis without blocking the website. The user can minimise the progress card and keep browsing. |
-| **Results and download APIs** | Final scores, per-sample scores, QR codes, a printable per-sample report, CSV downloads for every intermediate file, and a "download all" ZIP. |
-| **Email notification** | Optional. Sends the results link when an analysis finishes. |
-
-The old pipeline folders (`ml_pipeline`, `ml_pipeline_v2`) and the old pipeline router were retired.
-
-### Issue 13: Study the MifRix reference repository and apply it
-
-**Solution:** The MifRix reference package was integrated into the web server (`backend/integrations/mifrix`), with all its trained models, explainers and reference data. Every analysis now runs the official six-stage MifRix pipeline:
+1. **Upload.** The user uploads a CSV file (samples in rows, species in columns) and answers two questions: *Is this 16S data?* and *Is it from an industrialised population?* An email address can be added.
+2. **Validation.** The file is checked before anything runs: sample IDs are unique and present, values are numeric and non-negative, no sample is empty, and species names are unique. Files with samples in columns are turned around automatically.
+3. **Scoring.** The full six-stage MifRix pipeline runs:
 
 | Stage | What it does |
 |---|---|
@@ -134,56 +38,95 @@ The old pipeline folders (`ml_pipeline`, `ml_pipeline_v2`) and the old pipeline 
 | 3. Functional-profile (FP) generation | Builds the functional profile from the species profile. |
 | 4. AP risk scoring | Disease risk scores from the abundance profile. |
 | 5. FP risk scoring | Disease risk scores from the functional profile. |
-| 6. MifRix final score | Combines AP and FP: mean(AP, FP) × (1 − Gini(AP, FP)). |
+| 6. MifRix final score | Combines the two: mean(AP, FP) × (1 − Gini(AP, FP)). The final score is high only when the AP and FP scores are both high and agree. |
 
-Scores are produced for **10 diseases plus a General Disease score**: CRC, IBD / gut inflammation, IBS, CVD, T2D, Parkinson's, MS, schizophrenia, Alzheimer's and MDD.
+4. **Results.** The server checks that every uploaded sample has a score, then creates a QR code and an HTML report for each sample.
+5. **Notification.** If an email address was given, the results link is sent to it.
 
-On top of the scores, a new **MifRix Insights** section was built from the reference package's explanation tools:
+While the analysis runs, a **progress card** shows each step (queued → validating → running → completed). The user can minimise it and keep browsing the site.
 
-- **SHAP explanations**: for each sample and disease, which species raise or lower the risk score.
-- **PCA signature maps**: each sample is placed on the disease's reference PCA map and assigned its nearest **signature**. Downloads are available as CSV, combined PDF and per-sample PDF.
-- These are computed **on demand, one disease at a time**, when the user opens a disease, and are cached. The disease the user is viewing is always computed first. This keeps every analysis fast.
+### 1.3 Results page
 
-### Issue 14: Replace the pie-chart risk-score display
+- A **Final Score Results table** with one row per sample and one column per disease. It is searchable and has a QR code download on every row.
+- A **per-sample report page**, opened by the sample's QR code, listing every disease score.
+- Diseases with a **score above 0.5** are flagged.
+- **Downloads**: final scores, per-sample scores, QR codes, CSV files for every intermediate step, and a "download all" ZIP.
+- Every result has its own **link**, so results can be bookmarked and reopened later.
 
-**Solution:** The pie chart was replaced with clearer representations:
+### 1.4 MifRix Insights
 
-- A **Final Score Results table** with one row per sample and one column per disease, searchable, with a QR code download on every row.
-- A **per-sample report page** (opened by the sample's QR code) listing every disease score.
-- Diseases with a **score above 0.5** are flagged and pre-selected in the PCA signature section.
-- The SHAP chart for the selected sample and disease (see Part 3).
+- **SHAP explanations.** For a chosen sample and disease, the **Top Explainable Features** chart shows which species raise the risk score (to the right) and which lower it (to the left), around a centre line. **Positive / Both / Negative** buttons show both sides together or one side at a time, ranked strongest first.
+- **PCA signature maps.** Each sample is placed on the disease's reference PCA map and assigned its nearest **signature**. Diseases with high scores are selected automatically. The maps can be downloaded as CSV, as a combined PDF, or as a PDF per sample named by disease and sample (for example `Parkinsons_PCA_Sample_01_Healthy_Control.pdf`).
+- The explanations are computed **on demand, one disease at a time**, when the user opens a disease, and saved for reuse. The disease being viewed is always computed first, so the main analysis stays fast.
 
-### Issue 15: User-flow presentation
+### 1.5 Other pages
 
-**Solution:** The user flow is presented as an **interactive tutorial on the Help page**, with two parts: *Web Server* (upload samples, get risk scores and QR codes) and *Database* (search species and functions, download files). The Help page and FAQ were expanded to match the new web server.
+- **QR Code Analyzer**: reads a sample's QR code image and opens its report.
+- **Help page**: an **interactive tutorial** with two parts, *Web Server* (upload samples, get risk scores and QR codes) and *Database* (search species and functions, download files), plus an expanded FAQ.
+- **Breadcrumbs** on the Web Server pages for navigation.
 
----
+### 1.6 How it is built
 
-## Part 3: Final refinements
+**Backend (FastAPI).** It was built as separate, maintainable parts:
 
-The last round of interface changes, made to finish the web server:
-
-| Area | Change |
+| Part | What it does |
 |---|---|
-| **SHAP chart: one box** | The separate red "Positive" and teal "Negative" lists were merged into **one diverging chart around a centre line**: positive contributions extend to the right and negative ones to the left, on one shared scale. **All bars are teal.** |
-| **SHAP chart: heading bar** | A **"Top Explainable Features"** heading bar was added at the top of the chart, with the feature count. |
-| **SHAP chart: filter buttons** | **Positive / Both / Negative** buttons, each showing its feature count. *Both* shows the centred chart. *Positive* or *Negative* shows only that side. |
-| **SHAP chart: one-sided view** | In the Positive-only and Negative-only views, bars **start from the left edge**, ranked strongest first, with the rank, species name and value. |
-| **SHAP chart: bug fix** | With more than 15 negative features, the chart showed the 15 *weakest* instead of the 15 strongest. Fixed. |
-| **"Cluster" → "Signature"** | Every place the interface said "cluster" now says **"signature"**, for example "Signature 1 · PC1 … · PC2 …" on the PCA maps, and on the Help page and FAQ. |
-| **PCA PDF file names** | The per-sample PCA PDF now downloads with the disease and sample name, for example **`Parkinsons_PCA_Sample_01_Healthy_Control.pdf`** instead of `Parkinsons_PCA_sample_000001.pdf`. |
-| **Documentation** | This report and the technical handbook (*MifRix Web Server: How It Works*) were written for the team. |
+| **Job system** | Every analysis is a *job* with its own folder (input, intermediate files, results, logs) and a status file. This drives the live progress and lets results be reopened from a link. |
+| **Validation service** | Checks the uploaded file before the analysis starts. |
+| **Background worker** | Runs the analysis without blocking the website. |
+| **MifRix service** | Runs the six pipeline stages in the MifRix Python environment and in R. |
+| **Results and download APIs** | Serve the scores, QR codes, reports and files. |
+| **Insights service** | Queues and runs SHAP and PCA per disease, and caches the results. |
+| **Email service** | Sends the results link. |
+
+**MifRix package.** The MifRix reference package was integrated into the server (`backend/integrations/mifrix`), with all its trained models, SHAP explainers, taxonomy and PCA reference data. Each disease uses an ensemble of tree-based and linear models.
+
+**Frontend (React).** New pages for the upload form, the results and insights, and the QR Code Analyzer, together with the progress card, the SHAP chart and the PCA section.
+
+**Clean-up.** The old pipeline folders (`ml_pipeline`, `ml_pipeline_v2`) and the old pipeline router were retired.
+
+**Documentation.** A technical handbook, *MifRix Web Server: How It Works*, was written for future developers.
 
 ---
 
-## Part 4: Dataset changes (`DATA_SG`)
+## 2. Database
 
-The following data was rebuilt to support the Database fixes above.
+The Database has three tools: **Functional Feature Profiles**, **Functional Annotation Files** and **Advanced Functional Search**.
 
-| Dataset | Change | Supports |
+### 2.1 Navigation and layout
+
+- **Breadcrumbs** were added to every Database page, so users can move between the three tools directly.
+- The page now scrolls as one, instead of the selection box and the page scrolling separately.
+- Users can switch between the genome and species levels without clicking Search again.
+- Long text breaks with hyphens, so it fits its card.
+
+### 2.2 Functional Feature Profiles
+
+- Each functionality has its own colour from a **colour-blind-safe palette**, defined in one place (`FUNC_TYPE_COLORS` in `pages/GetFeatureFiles.jsx`). The selected card, the result headers and the Download button use this colour.
+
+### 2.3 Functional Annotation Files
+
+- Genome IDs are sorted by **number of proteins**, highest first, and alphabetically when the counts are equal.
+- The files were checked: uploading a species list and searching by hand return the same genome IDs, and the downloaded annotation files match exactly.
+
+### 2.4 Advanced Functional Search
+
+- **Search by Description** was rebuilt on a new description-search database. The count shown is the **number of species matching the description**. Buttons let the user choose how to sort species; species are sorted by the functional value of their matching IDs, using the highest value when a species has several.
+- **Search by ID** was rebuilt on new ID → description mappings. It ignores upper and lower case and **suggests IDs as the user types**. When an ID has several descriptions, the one with the highest count is used.
+
+---
+
+## 3. Data (`DATA_SG`)
+
+The following data was built or rebuilt to support the Database and the Web Server.
+
+| Dataset | What was done | Used by |
 |---|---|---|
-| **ID → description mappings** (`description_mapping_with_id/`, `parquet_Data/id_to_description_mapping/`) | Rebuilt from the annotation files and the functional matrices. Missing PFAM IDs were added. All 8 categories were converted to Parquet. | Issues 10, 11 |
-| **Description search database** (`description_search/`) | A new build pipeline: extract → CSV → bucketed Parquet → validate. A result is kept only if the description maps to the ID, the ID exists in the species matrix, and its value is not zero. | Issues 7, 8, 11 |
-| **Functional profile files** (`parquet_Data/species_functionality_matrix/`, `genomes_functionality_matrix/`) | Regenerated with consistent names: `<Func>_SpeciesFunctionalProfile.parquet` and `<Func>_genomic_profile.parquet`. | Functional Profiles pages |
-| **Annotation protein-count index** (`annotation_row_counts.parquet`) | New. Number of proteins per genome. | Issue 5 |
+| **ID → description mappings** (`description_mapping_with_id/`, `parquet_Data/id_to_description_mapping/`) | Rebuilt from the annotation files and the functional matrices. Missing PFAM IDs were added. All 8 categories were converted to Parquet. | Search by ID |
+| **Description search database** (`description_search/`) | Built with a new pipeline: extract → CSV → bucketed Parquet → validate. A result is kept only if the description maps to the ID, the ID exists in the species matrix, and its value is not zero. | Search by Description |
+| **Functional profile files** (`parquet_Data/species_functionality_matrix/`, `genomes_functionality_matrix/`) | Regenerated with consistent names: `<Func>_SpeciesFunctionalProfile.parquet` and `<Func>_genomic_profile.parquet`. | Functional Feature Profiles |
+| **Protein-count index** (`annotation_row_counts.parquet`) | New. The number of proteins in each genome's annotation file. | Genome sorting |
+| **MifRix resources** (`backend/integrations/mifrix/resources`) | Trained models, SHAP explainers, taxonomy and PCA reference spaces, unpacked for the Web Server. | Web Server |
 | **Clean-up** | Old files were moved to `DATA_SG/zOld/`. Old pipeline outputs are kept in `ML_Results/`. | n/a |
+
+The scripts that rebuild these datasets are kept in `DATA_SG/scripts/` and `DATA_SG/description_search/scripts/`.
