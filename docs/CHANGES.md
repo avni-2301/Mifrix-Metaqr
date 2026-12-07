@@ -4,10 +4,10 @@ This report describes the work done on the MifRix project. It is organised into 
 
 ## Project overview
 
-MifRix is a web platform for gut-microbiome research with two parts:
+MifRix (repository `Sourav-MiRe/MifRix-Webserver`) is a gut-microbiome platform with two halves:
 
-- **Web Server**: turns a user's microbiome data into disease risk scores, with explanations. **The Web Server was built from the start**: the backend, the analysis pipeline, the results page and the explanation features are all new.
-- **Database**: lets researchers explore and download functional profiles of microbial species and genomes. Its pages were improved and its search tools rebuilt.
+- **Database**: serves functional profiles and annotation files for **4,819 species and 71,238 genomes** (up from 4,771 species and 71,140 genomes). The profiles and genomes were updated, the pages were improved and the search tools were rebuilt.
+- **Web Server**: turns a user's species-abundance CSV into disease risk scores for **10 diseases**, with a **QR code per sample**. **The Web Server was built from the start**: the backend, the analysis pipeline, the results page and the explanation features are all new.
 
 Both parts run on supporting **data** (`DATA_SG`), which was rebuilt and extended for the new features.
 
@@ -91,7 +91,7 @@ While the analysis runs, a **progress card** shows each step (queued → validat
 
 ## 2. Database
 
-The Database has three tools: **Functional Feature Profiles**, **Functional Annotation Files** and **Advanced Functional Search**.
+The Database has three tools: **Functional Feature Profiles**, **Functional Annotation Files** and **Advanced Functional Search**. It now covers **4,819 species and 71,238 genomes**, up from 4,771 species and 71,140 genomes.
 
 ### 2.1 Navigation and layout
 
@@ -124,7 +124,7 @@ The following data was built or rebuilt to support the Database and the Web Serv
 |---|---|---|
 | **ID → description mappings** (`description_mapping_with_id/`, `parquet_Data/id_to_description_mapping/`) | Rebuilt from the annotation files and the functional matrices. Missing PFAM IDs were added. All 8 categories were converted to Parquet. | Search by ID |
 | **Description search database** (`description_search/`) | Built with a new pipeline: extract → CSV → bucketed Parquet → validate. A result is kept only if the description maps to the ID, the ID exists in the species matrix, and its value is not zero. | Search by Description |
-| **Functional profile files** (`parquet_Data/species_functionality_matrix/`, `genomes_functionality_matrix/`) | Regenerated with consistent names: `<Func>_SpeciesFunctionalProfile.parquet` and `<Func>_genomic_profile.parquet`. | Functional Feature Profiles |
+| **Functional profiles and genomes** (`parquet_Data/species_functionality_matrix/`, `genomes_functionality_matrix/`, `annotation_files/`) | **Updated to 4,819 species and 71,238 genomes** (from 4,771 and 71,140). The profile files were regenerated with consistent names: `<Func>_SpeciesFunctionalProfile.parquet` and `<Func>_genomic_profile.parquet`. | Functional Feature Profiles |
 | **Protein-count index** (`annotation_row_counts.parquet`) | New. The number of proteins in each genome's annotation file. | Genome sorting |
 | **MifRix resources** (`backend/integrations/mifrix/resources`) | Trained models, SHAP explainers, taxonomy and PCA reference spaces, unpacked for the Web Server. | Web Server |
 | **Clean-up** | Old files were moved to `DATA_SG/zOld/`. Old pipeline outputs are kept in `ML_Results/`. | n/a |
